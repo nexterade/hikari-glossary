@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141414">
+<title>▸_ HIKARI ./GLOSARY</title>
+<meta name="description" content="Ask what a word or sentence means, keep it, publish it.">
+<link rel="icon" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 132 96"><path class="a" d="M8 8l60 40-60 40z"/><path class="b" d="M76 72h48v16H76z"/></svg></div>
+<div id="progress" aria-hidden="true"></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grid-floor" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="brand" href="#/"><svg viewBox="0 0 132 96" aria-hidden="true"><path fill="currentColor" d="M76 72h48v16H76z"/><path fill="var(--signal)" d="M8 8l60 40-60 40z"/></svg><b>HIKARI <em>./GLOSARY</em></b></a>
+  <nav>
+    <button class="ghost" data-act="palette" title="Search (Ctrl+K)">Search <kbd>Ctrl K</kbd></button>
+    <button class="ghost" data-act="quiz">Quiz</button>
+    <button class="ghost" data-act="theme" aria-label="Toggle light or dark theme">◐</button>
+    <button class="ghost" data-act="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker reveal">▸_ your own dictionary, on GitHub Pages</p>
+    <h1><span class="l1">What does it</span><span class="l2" id="typed">mean?</span></h1>
+    <p class="sub reveal">Ask HIKARI about a word or a whole sentence. The answer is filed in your index. Push now, or collect a few first.</p>
+
+    <form id="ask" class="console tilt reveal">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><span>ask@hikari:~$</span></div>
+      <label class="sr" for="term">Word or sentence</label>
+      <textarea id="term" rows="2" maxlength="600" placeholder="A word or a sentence…" required></textarea>
+      <label class="sr" for="context">Context (optional)</label>
+      <input id="context" maxlength="300" placeholder="Context (optional): where did you see it?">
+      <div class="row">
+        <label>Engine <select id="engine"><option value="free">Free dictionaries</option><option value="gemini">Gemini AI</option><option value="claude">Claude AI</option><option value="openai">OpenAI-compatible</option></select></label>
+        <label>Term language <select id="from"><option value="auto">Auto</option><option value="id">Indonesian</option><option value="en">English</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="ar">Arabic</option><option value="jv">Javanese</option><option value="su">Sundanese</option></select></label>
+        <label>Answer in <select id="answer"><option value="id">Indonesian</option><option value="en">English</option></select></label>
+        <span class="grow"></span>
+        <button type="button" class="ghost" data-act="manual">Write it myself</button>
+        <button class="btn" id="go">Ask HIKARI ▸</button>
+      </div>
+      <div id="log" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="stats" aria-label="Statistics">
+    <div class="stat tilt reveal"><b id="s-total">0</b><span>entries</span></div>
+    <div class="stat tilt reveal"><b id="s-draft">0</b><span>waiting to push</span></div>
+    <div class="stat tilt reveal"><b id="s-week">0</b><span>added this week</span></div>
+    <div class="stat tilt reveal"><b id="s-lang">0</b><span>languages</span></div>
+  </section>
+
+  <section class="duo">
+    <article class="panel tilt reveal"><h2>Activity <small>last 20 weeks</small></h2><div id="heat"></div></article>
+    <article class="panel tilt reveal" id="daily"></article>
+  </section>
+
+  <section id="index">
+    <div class="index-head reveal">
+      <h2>Index</h2>
+      <input id="q" type="search" placeholder="Filter the index…" aria-label="Filter the index">
+      <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="az">A → Z</option></select>
+    </div>
+    <div id="chips" class="chips" role="group" aria-label="Filter by tag"></div>
+    <div id="cards" class="cards"></div>
+  </section>
+</main>
+
+<footer>▸_ HIKARI ./GLOSARY <span id="ver">v0.1.0</span> · part of the HIKARI family</footer>
+
+<div id="dock" hidden>
+  <b><span id="d-count">0</span> pending</b>
+  <button class="btn" data-act="push">Push to GitHub</button>
+  <button class="ghost" data-act="export">Export ZIP</button>
+  <button class="ghost" data-act="pending">Review</button>
+</div>
+
+<dialog id="modal" aria-label="Dialog"><button class="x" data-act="close" aria-label="Close">×</button><div id="body"></div></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">This dashboard needs JavaScript.</p></noscript>
+
+<script src="assets/store.js"></script>
+<script src="assets/engines.js"></script>
+<script src="assets/fx.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
