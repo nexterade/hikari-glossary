@@ -47,6 +47,15 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; };
     const fake = async url => ({ ok: true, json: async () => url.includes('/ref/') ? { object: { sha: 'h' } } : url.includes('/commits/') ? { tree: { sha: 't' } } : url.includes('/trees/') ? { tree: [{ path: 'data/glossary.json', sha: 'b' }] } : { content: Buffer.from('{oops').toString('base64') } });
     await assert.rejects(S.publish({ owner: 'me', repo: 'g', branch: 'main', token: 't' }, { entries: [], deleted: {} }, S.empty(), fake));
   });
+  await t('only content paths count as content', () => {
+    for (const p of ['data/glossary.json', 'w/a-b.html', 'w/木.html']) assert.ok(S.isContent(p), p);
+    for (const p of ['index.html', 'assets/app.js', 'w/../index.html', 'w/a/b.html']) assert.ok(!S.isContent(p), p);
+  });
+  await t('seed data is consistent with its pages', () => {
+    const fs = require('fs'), d = require('../data/glossary.json');
+    assert.strictEqual(new Set(d.entries.map(e => e.id)).size, d.entries.length);
+    assert.ok(d.entries.every(e => e.term && e.meaning && fs.existsSync(`${__dirname}/../w/${e.id}.html`)));
+  });
   await t('zip is readable', () => {
     const fs = require('fs'), cp = require('child_process'), f = require('os').tmpdir() + '/g.zip';
     fs.writeFileSync(f, S.zip({ 'data/a.json': '{}', 'w/木.html': 'é', 'gone': null }));

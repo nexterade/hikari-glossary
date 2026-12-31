@@ -99,6 +99,8 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
     return files;
   }
 
+  const isContent = p => p === 'data/glossary.json' || /^w\/[\p{L}\p{M}\p{N}-]+\.html$/u.test(p);
+
   const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
   const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   // Minimal uncompressed ZIP with UTF-8 names.
@@ -155,6 +157,8 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
       } else if (listing.truncated) throw new Error('Repository too large to read safely.');
       const data = merge(remote, local, drafts);
       const files = changes(data, drafts);
+      // Push is for glossary content only: refuse to write anything else.
+      if (!Object.keys(files).every(isContent)) throw new Error('Refusing to push a file outside data/ and w/.');
       const items = Object.entries(files)
         .filter(([p, c]) => c !== null || have.has(full(p)))
         .map(([p, c]) => ({ path: full(p), mode: '100644', type: 'blob', ...(c === null ? { sha: null } : { content: c }) }));
@@ -170,6 +174,6 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
     }
   }
 
-  const api = { empty, slug, kind, entry, merge, esc, page, json, changes, zip, publish, LOGO };
+  const api = { empty, slug, kind, entry, merge, esc, page, isContent, json, changes, zip, publish, LOGO };
   if (typeof module !== 'undefined') module.exports = api; else root.Store = api;
 })(this);

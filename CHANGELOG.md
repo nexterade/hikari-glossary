@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0] - 2026-12-31
+### Added
+- Seed content from Creative Glossary 1.0.0 and the PERNAH Glosarium, with one page per entry
+- Category filter and "Show more" paging
+- Confirmation before Push, listing the files to be written
+### Changed
+- Push refuses any path other than data/glossary.json and w/*.html
+- JSON import saves in one step
+
 ## [0.1.1] - 2026-12-31
 ### Changed
 - Renamed to HIKARI ./GLOSSARY (spelling fix): UI, manifest, docs, storage keys, export and commit names

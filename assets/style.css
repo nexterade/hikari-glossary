@@ -122,7 +122,8 @@ h2 small{color:var(--muted);font-weight:400;font-size:12px}
 .index-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .index-head h2{font-size:26px;margin-right:auto}
 .index-head input{width:min(280px,100%)}
-.index-head select{width:auto}
+.index-head select{width:auto;max-width:100%}
+#more{display:block;margin:18px auto 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .chips button{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:13px;transition:.2s}
 .chips button:hover{border-color:var(--accent);transform:translateY(-2px)}

@@ -11,6 +11,8 @@ Ask what a word or sentence means, keep the answer, publish it on GitHub Pages.
 1. Type a word or sentence and press **Ask HIKARI**. The answer is saved as a draft.
 2. Keep collecting, or press **Push to GitHub**. **Export ZIP** gives the changed files if you prefer pushing yourself.
 
+**Push only publishes content** (`data/glossary.json` and `w/*.html`) to the repository set in Settings; it never touches the app files. If the site lives in a subfolder of your `<name>.github.io` repository, set Repository to that repo and Site folder to the subfolder.
+
 ## Engines
 | Engine | Key | Good for |
 |---|---|---|

@@ -3,7 +3,7 @@
   const { esc, merge, entry, LOGO } = Store;
   const $ = s => document.querySelector(s);
   const doc = document.documentElement;
-  const VERSION = '0.1.1';
+  const VERSION = '0.2.0';
 
   // Project Pages share one origin, so keys are namespaced by site path.
   const NS = 'glossary:' + location.pathname.replace(/index\.html$/, '') + ':';
@@ -26,7 +26,7 @@
   let published = Store.empty();
   let drafts = Object.assign({ entries: [], deleted: {} }, local.get('drafts', {}));
   let data = Store.empty();
-  let tag = '', busy = false;
+  let tag = '', busy = false, limit = 60;
 
   const savePrefs = () => local.set('prefs', prefs);
   function saveSecrets() {
@@ -104,7 +104,10 @@
     const count = {};
     for (const e of data.entries) for (const t of [e.type, ...e.tags]) count[t] = (count[t] || 0) + 1;
     if (tag && !count[tag]) tag = '';
-    const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 14);
+    const all = Object.entries(count).sort((a, b) => b[1] - a[1]);
+    const top = all.slice(0, 10);
+    if (tag && !top.some(x => x[0] === tag)) top.push([tag, count[tag]]);
+    $('#tagsel').innerHTML = '<option value="">All categories</option>' + [...all].sort((a, b) => a[0].localeCompare(b[0])).map(([t, c]) => `<option value="${esc(t)}" ${t === tag ? 'selected' : ''}>${esc(t)} (${c})</option>`).join('');
     $('#chips').innerHTML = data.entries.length ? [['', data.entries.length], ...top].map(([t, c]) => `<button data-tag="${esc(t)}" aria-pressed="${t === tag}">${esc(t || 'all')} ${c}</button>`).join('') : '';
   }
   const matches = (e, q) => !q || [e.term, e.meaning, e.explanation, e.note, ...e.tags, ...e.synonyms].join(' ').toLowerCase().includes(q.toLowerCase());
@@ -113,8 +116,10 @@
     const rows = data.entries.filter(e => (!tag || e.type === tag || e.tags.includes(tag)) && matches(e, q));
     if ($('#sort').value === 'az') rows.sort((a, b) => a.term.localeCompare(b.term));
     const dirty = new Set(drafts.entries.map(e => e.id));
-    $('#cards').innerHTML = rows.length ? rows.map((e, i) => `
-      <button class="card tilt reveal" data-open="${esc(e.id)}" style="transition-delay:0s,0s,0s,${Math.min(i, 12) * 40}ms,${Math.min(i, 12) * 40}ms">
+    $('#more').hidden = rows.length <= limit;
+    $('#more').textContent = `Show more (${rows.length - limit} left)`;
+    $('#cards').innerHTML = rows.length ? rows.slice(0, limit).map((e, i) => `
+      <button class="card tilt reveal" data-open="${esc(e.id)}" style="transition-delay:0s,0s,0s,${Math.min(i % 60, 12) * 40}ms,${Math.min(i % 60, 12) * 40}ms">
         ${dirty.has(e.id) ? '<span class="badge">draft</span>' : ''}
         <h3>${esc(e.term)}</h3><p>${esc(e.meaning)}</p>
         <footer><span>${esc([e.type, e.lang].filter(Boolean).join(' · '))}</span><span>${esc(date(e.created))}</span></footer>
@@ -220,7 +225,18 @@
       <p class="note">Your drafts stay here until the published site contains them.</p>`);
   }
 
+  function confirmPush() {
+    const g = prefs.gh;
+    if (!g.owner || !g.repo || !g.branch || !secrets.token) return push();
+    const dir = g.dir.replace(/^\/+|\/+$/g, '');
+    const files = Object.keys(Store.changes(data, drafts)).map(p => (dir ? dir + '/' : '') + p);
+    show(`<h2>Push content?</h2><p>To <b>${esc(g.owner)}/${esc(g.repo)}</b>, branch <b>${esc(g.branch)}</b>. Only glossary content is written; the app files are not touched.</p>
+      <ul>${files.slice(0, 12).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${files.length > 12 ? `<p class="meta">and ${files.length - 12} more</p>` : ''}
+      <div class="row"><button class="ghost" data-act="close">Cancel</button><span class="grow"></span><button class="btn" data-act="send">Push now</button></div>`);
+  }
+
   async function push() {
+    close();
     const cfg = { ...prefs.gh, token: secrets.token };
     if (!cfg.owner || !cfg.repo || !cfg.branch || !cfg.token) { settings(); return toast('Fill in the GitHub fields to push, or use Export ZIP.', true); }
     if (busy) return;
@@ -292,7 +308,10 @@
         const file = JSON.parse(await e.target.files[0].text());
         if (!Array.isArray(file.entries)) throw new Error();
         const incoming = merge({ entries: file.entries }).entries.filter(x => x.meaning && !(find(x.id)?.updated >= x.updated));
-        incoming.forEach(put);
+        const ids = new Set(incoming.map(x => x.id));
+        drafts.entries = drafts.entries.filter(x => !ids.has(x.id)).concat(incoming);
+        for (const id of ids) delete drafts.deleted[id];
+        saveDrafts(); render();
         toast(`Imported ${incoming.length} entries as drafts.`);
       } catch { toast('That file is not a glossary JSON.', true); }
       e.target.value = '';
@@ -338,7 +357,7 @@
 
   /* ---------- events ---------- */
   const actions = {
-    palette, quiz, settings, close, push, pending, export: exportZip,
+    palette, quiz, settings, close, push: confirmPush, send: push, pending, export: exportZip,
     manual: () => edit({ term: $('#term').value.trim() }),
     theme: () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyLook(); },
   };
@@ -348,7 +367,7 @@
     const d = t.dataset;
     if (d.act) return actions[d.act]();
     if (d.open) return detail(d.open);
-    if (d.tag !== undefined) { tag = d.tag; chips(); return cards(); }
+    if (d.tag !== undefined) { tag = d.tag; limit = 60; chips(); return cards(); }
     if (d.ask) { close(); $('#term').value = d.ask; return $('#ask').requestSubmit(); }
     if (d.restore) { delete drafts.deleted[d.restore]; saveDrafts(); render(); return pending(); }
     if (d.accentPick) { prefs.accent = d.accentPick; savePrefs(); applyLook(); return settings(); }
@@ -380,7 +399,10 @@
   $('#modal').addEventListener('cancel', e => { e.preventDefault(); close(); });
   $('#ask').onsubmit = e => { e.preventDefault(); const t = $('#term').value.trim(); if (t) ask(t, $('#context').value.trim()); };
   $('#term').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#ask').requestSubmit(); } };
-  $('#q').oninput = cards; $('#sort').onchange = cards;
+  const refilter = () => { limit = 60; cards(); };
+  $('#q').oninput = refilter; $('#sort').onchange = refilter;
+  $('#tagsel').onchange = e => { tag = e.target.value; limit = 60; chips(); cards(); };
+  $('#more').onclick = () => { limit += 60; cards(); };
   for (const id of ['engine', 'from', 'answer']) {
     $('#' + id).value = prefs[id];
     $('#' + id).onchange = e => { prefs[id] = e.target.value; savePrefs(); };

@@ -70,14 +70,16 @@
     <div class="index-head reveal">
       <h2>Index</h2>
       <input id="q" type="search" placeholder="Filter the index…" aria-label="Filter the index">
+      <select id="tagsel" aria-label="Category"></select>
       <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="az">A → Z</option></select>
     </div>
     <div id="chips" class="chips" role="group" aria-label="Filter by tag"></div>
     <div id="cards" class="cards"></div>
+    <button id="more" class="ghost" hidden></button>
   </section>
 </main>
 
-<footer>▸_ HIKARI ./GLOSSARY <span id="ver">v0.1.1</span> · part of the HIKARI family</footer>
+<footer>▸_ HIKARI ./GLOSSARY <span id="ver">v0.2.0</span> · part of the HIKARI family</footer>
 
 <div id="dock" hidden>
   <b><span id="d-count">0</span> pending</b>
