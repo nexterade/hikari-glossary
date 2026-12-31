@@ -66,7 +66,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'">
-<title>${esc(e.term)} · ▸_ HIKARI ./GLOSARY</title>
+<title>${esc(e.term)} · ▸_ HIKARI ./GLOSSARY</title>
 <meta name="description" content="${esc(e.meaning.slice(0, 160))}">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../assets/style.css">
@@ -74,7 +74,7 @@
 <body class="entry-page">
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="sheet">
-<a class="brand" href="../">${LOGO}<b>HIKARI <em>./GLOSARY</em></b></a>
+<a class="brand" href="../">${LOGO}<b>HIKARI <em>./GLOSSARY</em></b></a>
 <p class="kicker">${esc([e.type, e.lang].filter(Boolean).join(' · '))}</p>
 <h1>${esc(e.term)}</h1>
 <p class="lead">${esc(e.meaning)}</p>
@@ -160,7 +160,7 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
         .map(([p, c]) => ({ path: full(p), mode: '100644', type: 'blob', ...(c === null ? { sha: null } : { content: c }) }));
       const newTree = await gh('/git/trees', 'POST', { base_tree: tree, tree: items });
       const n = drafts.entries.length + Object.keys(drafts.deleted).length;
-      const commit = await gh('/git/commits', 'POST', { message: `glosary: update ${n} ${n === 1 ? 'entry' : 'entries'}`, tree: newTree.sha, parents: [head] });
+      const commit = await gh('/git/commits', 'POST', { message: `glossary: update ${n} ${n === 1 ? 'entry' : 'entries'}`, tree: newTree.sha, parents: [head] });
       try {
         await gh(`/git/refs/heads/${ref}`, 'PATCH', { sha: commit.sha, force: false });
         return { data, sha: commit.sha, url: `https://github.com/${cfg.owner}/${cfg.repo}/commit/${commit.sha}` };

@@ -3,10 +3,10 @@
   const { esc, merge, entry, LOGO } = Store;
   const $ = s => document.querySelector(s);
   const doc = document.documentElement;
-  const VERSION = '0.1.0';
+  const VERSION = '0.1.1';
 
   // Project Pages share one origin, so keys are namespaced by site path.
-  const NS = 'glosary:' + location.pathname.replace(/index\.html$/, '') + ':';
+  const NS = 'glossary:' + location.pathname.replace(/index\.html$/, '') + ':';
   const box = (type) => ({
     get(k, d) { try { const v = window[type].getItem(NS + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { window[type].setItem(NS + k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -213,7 +213,7 @@
   }
   function exportZip() {
     const files = Store.changes(data, drafts);
-    download(`glosary-changes-${new Date().toISOString().slice(0, 10)}.zip`, Store.zip(files), 'application/zip');
+    download(`glossary-changes-${new Date().toISOString().slice(0, 10)}.zip`, Store.zip(files), 'application/zip');
     const gone = Object.keys(files).filter(p => files[p] === null);
     show(`<h2>ZIP exported</h2><p>Unzip it into your site folder and push with your own tools.</p>
       ${gone.length ? `<p class="note">Also delete these files yourself:<br>${gone.map(esc).join('<br>')}</p>` : ''}

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.1] - 2026-12-31
+### Changed
+- Renamed to HIKARI ./GLOSSARY (spelling fix): UI, manifest, docs, storage keys, export and commit names
+
 ## [0.1.0] - 2026-12-31
 ### Added
 - Ask console: free dictionaries (Wiktionary, Wikipedia, MyMemory) or your own AI key (Gemini, Claude, OpenAI-compatible)

@@ -1,9 +1,9 @@
-# ▸_ HIKARI ./GLOSARY
+# ▸_ HIKARI ./GLOSSARY
 
 Ask what a word or sentence means, keep the answer, publish it on GitHub Pages.
 
 ## Setup (once)
-1. Create a repository such as `hikari-glosary` and add all these files with the tool you already use (keep the empty `.nojekyll`).
+1. Create a repository such as `hikari-glossary` and add all these files with the tool you already use (keep the empty `.nojekyll`).
 2. In the repository: **Settings → Pages → Deploy from a branch → `main` / root**.
 3. Open the site. No build step.
 
