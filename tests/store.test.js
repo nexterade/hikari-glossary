@@ -56,6 +56,24 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; };
     assert.strictEqual(new Set(d.entries.map(e => e.id)).size, d.entries.length);
     assert.ok(d.entries.every(e => e.term && e.meaning && fs.existsSync(`${__dirname}/../w/${e.id}.html`)));
   });
+  await t('library carries no source labels and has a short definition', () => {
+    const d = require('../data/glossary.json');
+    assert.ok(d.entries.every(e => e.short && e.tags.length && e.source === 'HIKARI'));
+    assert.ok(!d.entries.some(e => e.tags.some(x => /pernah|creative glossary|^creative$/.test(x))));
+  });
+  await t('term is bolded without opening HTML', () => {
+    assert.strictEqual(S.mark('<i> API itu', 'API'), '&lt;i&gt; <b>API</b> itu');
+    assert.strictEqual(S.mark('<x>', 'zz'), '&lt;x&gt;');
+  });
+  await t('every UI string has an Indonesian text', () => {
+    const fs = require('fs'), root = {};
+    new Function(fs.readFileSync(__dirname + '/../assets/i18n.js', 'utf8')).call(root);
+    const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+    const keys = [...html.matchAll(/data-i18n(?:-placeholder|-aria-label)?="([^"]+)"/g)].map(m => m[1]);
+    for (const f of ['app.js', 'widgets.js']) keys.push(...[...fs.readFileSync(`${__dirname}/../assets/${f}`, 'utf8').matchAll(/\bt\('([^']+)'\)/g)].map(m => m[1]));
+    const same = ['A–Z', 'Menu', 'Branch', 'Model', 'Base URL', 'API key', 'Repository'];
+    assert.deepStrictEqual([...new Set(keys)].filter(k => !(k in root.I18N.dict) && !same.includes(k)), []);
+  });
   await t('zip is readable', () => {
     const fs = require('fs'), cp = require('child_process'), f = require('os').tmpdir() + '/g.zip';
     fs.writeFileSync(f, S.zip({ 'data/a.json': '{}', 'w/木.html': 'é', 'gone': null }));

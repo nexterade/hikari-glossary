@@ -1,9 +1,10 @@
 (function () {
   'use strict';
-  const { esc, merge, entry, LOGO } = Store;
+  const { esc, mark, merge, entry, LOGO } = Store;
+  const t = I18N.t;
   const $ = s => document.querySelector(s);
   const doc = document.documentElement;
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
 
   // Project Pages share one origin, so keys are namespaced by site path.
   const NS = 'glossary:' + location.pathname.replace(/index\.html$/, '') + ':';
@@ -19,6 +20,7 @@
   const prefs = Object.assign({
     theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', accent: 'green',
     motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on',
+    ticker: true, auto: true, lang: /^id\b/i.test(navigator.language) ? 'id' : 'en',
     engine: 'free', from: 'auto', answer: 'id', remember: false, ai: {},
     gh: { owner: host, repo: first || (host ? host + '.github.io' : ''), branch: 'main', dir: '' },
   }, local.get('prefs', {}));
@@ -26,7 +28,7 @@
   let published = Store.empty();
   let drafts = Object.assign({ entries: [], deleted: {} }, local.get('drafts', {}));
   let data = Store.empty();
-  let tag = '', busy = false, limit = 60;
+  let tag = '', letter = '', busy = false, limit = 60;
 
   const savePrefs = () => local.set('prefs', prefs);
   function saveSecrets() {
@@ -50,19 +52,20 @@
     drafts.entries = drafts.entries.filter(x => x.id !== id);
     if (wasPublished) drafts.deleted[id] = Date.now();
     saveDrafts(); render();
-    toast(`Removed “${backup.term.slice(0, 40)}”.`, false, ['Undo', () => put(entry({ ...backup, updated: Date.now() + 1 }))]);
+    toast(`${t('Removed')} “${backup.term.slice(0, 40)}”.`, false, ['Undo', () => put(entry({ ...backup, updated: Date.now() + 1 }))]);
   }
 
   function toast(msg, error, action) {
-    const t = document.createElement('div');
-    t.className = 'toast' + (error ? ' err' : '');
-    t.textContent = msg + ' ';
+    msg = t(msg);
+    const box = document.createElement('div');
+    box.className = 'toast' + (error ? ' err' : '');
+    box.textContent = msg + ' ';
     if (action) {
-      const b = document.createElement('button'); b.className = 'ghost'; b.textContent = action[0];
-      b.onclick = () => { action[1](); t.remove(); }; t.append(b);
+      const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t(action[0]);
+      b.onclick = () => { action[1](); box.remove(); }; box.append(b);
     }
-    $('#toasts').append(t);
-    setTimeout(() => t.remove(), action ? 9000 : error ? 7000 : 3500);
+    $('#toasts').append(box);
+    setTimeout(() => box.remove(), action ? 9000 : error ? 7000 : 3500);
   }
 
   /* ---------- render ---------- */
@@ -71,61 +74,65 @@
     $('meta[name="theme-color"]').content = prefs.theme === 'dark' ? '#141414' : '#F4F5EF';
     FX.colors(); FX.start();
   }
-  const day = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const UPPER = { ui: 'UI', ux: 'UX', api: 'API', http: 'HTTP', ai: 'AI', vfx: 'VFX', '3d': '3D' };
+  const label = c => String(c).replace(/[^\s&]+/g, w => UPPER[w] || w[0].toUpperCase() + w.slice(1));
+  const initial = term => { const c = term.normalize('NFD')[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#'; };
+  const categories = () => [...new Set(data.entries.flatMap(e => e.tags))].sort((a, b) => a.localeCompare(b));
 
   function render() {
     data = merge(published, drafts);
-    const n = pendingCount(), week = Date.now() - 7 * 864e5;
-    FX.count($('#s-total'), data.entries.length);
-    FX.count($('#s-draft'), n);
-    FX.count($('#s-week'), data.entries.filter(e => e.created > week).length);
-    FX.count($('#s-lang'), new Set(data.entries.map(e => e.lang.toLowerCase()).filter(Boolean)).size);
+    const n = pendingCount();
     $('#dock').hidden = !n; $('#d-count').textContent = n;
-    heat(); daily(); chips(); cards();
+    UI.refresh(data.entries);
+    chooser(); cards();
   }
-  function heat() {
-    const per = {};
-    for (const e of data.entries) per[day(e.created)] = (per[day(e.created)] || 0) + 1;
-    const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() - 19 * 7);
-    $('#heat').innerHTML = Array.from({ length: 140 }, (_, i) => {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), c = per[day(d)] || 0;
-      return `<i class="${d > now ? 'future' : c > 4 ? 'l3' : c > 1 ? 'l2' : c ? 'l1' : ''}" style="animation-delay:${Math.floor(i / 7) * 25}ms" title="${esc(date(d))}: ${c}"></i>`;
-    }).join('');
-  }
-  function daily() {
-    const all = [...data.entries].sort((a, b) => a.id.localeCompare(b.id));
-    const d = new Date(), pick = all[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % (all.length || 1)];
-    $('#daily').innerHTML = pick
-      ? `<h2>Today’s recall</h2><h3>${esc(pick.term.slice(0, 80))}</h3><p>Remember what it means?</p><div class="row"><button class="ghost" data-open="${esc(pick.id)}">Reveal</button></div>`
-      : '<h2>Today’s recall</h2><h3>▸_</h3><p>Save your first entry and HIKARI will quiz you with it.</p>';
-  }
-  function chips() {
+  function chooser() {
     const count = {};
-    for (const e of data.entries) for (const t of [e.type, ...e.tags]) count[t] = (count[t] || 0) + 1;
+    for (const e of data.entries) for (const c of e.tags) count[c] = (count[c] || 0) + 1;
     if (tag && !count[tag]) tag = '';
-    const all = Object.entries(count).sort((a, b) => b[1] - a[1]);
-    const top = all.slice(0, 10);
-    if (tag && !top.some(x => x[0] === tag)) top.push([tag, count[tag]]);
-    $('#tagsel').innerHTML = '<option value="">All categories</option>' + [...all].sort((a, b) => a[0].localeCompare(b[0])).map(([t, c]) => `<option value="${esc(t)}" ${t === tag ? 'selected' : ''}>${esc(t)} (${c})</option>`).join('');
-    $('#chips').innerHTML = data.entries.length ? [['', data.entries.length], ...top].map(([t, c]) => `<button data-tag="${esc(t)}" aria-pressed="${t === tag}">${esc(t || 'all')} ${c}</button>`).join('') : '';
+    const all = categories();
+    $('#tagsel').innerHTML = `<option value="">${esc(t('All categories'))}</option>` + all.map(c => `<option value="${esc(c)}" ${c === tag ? 'selected' : ''}>${esc(label(c))} (${count[c]})</option>`).join('');
+    UI.bubbles(all, tag);
+  }
+  function setCategory(c, jump) {
+    tag = c; letter = ''; limit = 60; chooser(); cards();
+    if (jump) $('#index').scrollIntoView({ behavior: FX.still() ? 'auto' : 'smooth' });
   }
   const matches = (e, q) => !q || [e.term, e.meaning, e.explanation, e.note, ...e.tags, ...e.synonyms].join(' ').toLowerCase().includes(q.toLowerCase());
   function cards() {
-    const q = $('#q').value.trim();
-    const rows = data.entries.filter(e => (!tag || e.type === tag || e.tags.includes(tag)) && matches(e, q));
-    if ($('#sort').value === 'az') rows.sort((a, b) => a.term.localeCompare(b.term));
+    const q = $('#q').value.trim(), az = $('#sort').value === 'az';
+    const pool = data.entries.filter(e => (!tag || e.tags.includes(tag)) && matches(e, q));
+    const have = new Set(pool.map(e => initial(e.term)));
+    if (letter && !have.has(letter)) letter = '';
+    $('#letters').hidden = !az;
+    $('#letters').innerHTML = ['', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => `<button type="button" data-letter="${c}" aria-pressed="${c === letter}" ${c && !have.has(c) ? 'disabled' : ''}>${c || esc(t('All'))}</button>`).join('');
+    const rows = az ? pool.filter(e => !letter || initial(e.term) === letter).sort((a, b) => initial(a.term).localeCompare(initial(b.term)) || a.term.localeCompare(b.term)) : pool;
     const dirty = new Set(drafts.entries.map(e => e.id));
+    $('#found').textContent = `${rows.length} ${t('terms')}`;
     $('#more').hidden = rows.length <= limit;
-    $('#more').textContent = `Show more (${rows.length - limit} left)`;
-    $('#cards').innerHTML = rows.length ? rows.slice(0, limit).map((e, i) => `
-      <button class="card tilt reveal" data-open="${esc(e.id)}" style="transition-delay:0s,0s,0s,${Math.min(i % 60, 12) * 40}ms,${Math.min(i % 60, 12) * 40}ms">
-        ${dirty.has(e.id) ? '<span class="badge">draft</span>' : ''}
-        <h3>${esc(e.term)}</h3><p>${esc(e.meaning)}</p>
-        <footer><span>${esc([e.type, e.lang].filter(Boolean).join(' · '))}</span><span>${esc(date(e.created))}</span></footer>
-      </button>`).join('')
-      : `<div class="empty">${LOGO}<p>${data.entries.length ? 'Nothing matches that filter.' : 'Your index is empty. Ask about your first word above.'}</p></div>`;
+    $('#more').textContent = `${t('Show more')} (${rows.length - limit} ${t('left')})`;
+    let last = '';
+    $('#cards').innerHTML = rows.length ? rows.slice(0, limit).map((e, i) => {
+      const head = az && initial(e.term) !== last ? `<h3 class="letter">${last = initial(e.term)}</h3>` : '';
+      return `${head}<button class="card tilt reveal" data-open="${esc(e.id)}" style="transition-delay:0s,0s,0s,${Math.min(i % 60, 12) * 30}ms,${Math.min(i % 60, 12) * 30}ms">
+        ${dirty.has(e.id) ? `<span class="badge">${esc(t('draft'))}</span>` : ''}
+        <h4>${esc(e.term)}</h4><p>${mark(e.meaning, e.term)}</p>
+        <footer><span>${esc(label(e.tags[0] || e.type))}</span><span>${esc(date(e.created))}</span></footer>
+      </button>`;
+    }).join('') : `<div class="empty">${LOGO}<p>${esc(t(data.entries.length ? 'Nothing matches that filter.' : 'Your index is empty. Ask about your first word above.'))}</p></div>`;
     FX.reveal($('#cards'));
+  }
+
+  function setLang(lang) {
+    prefs.lang = lang; savePrefs(); I18N.apply(lang);
+    for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+    if (data.entries.length) { UI.refresh(data.entries, true); chooser(); cards(); }
+  }
+  function about() {
+    show(`<h2>▸_ HIKARI ./GLOSSARY</h2><p class="lead">${esc(t('HIKARI ./GLOSSARY is your own dictionary on GitHub Pages. Ask, keep, publish.'))}</p>
+      <p class="meta">v${VERSION} · ${data.entries.length} ${esc(t('terms'))} · ${categories().length} ${esc(t('Category').toLowerCase())}</p>`);
   }
 
   /* ---------- dialogs ---------- */
@@ -140,19 +147,19 @@
     const e = find(id);
     if (!e) return toast('That entry is not in the index.', true);
     history.replaceState(null, '', '#/w/' + encodeURIComponent(id));
-    const ul = (title, items) => items.length ? `<h4>${title}</h4><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    const ul = (title, items) => items.length ? `<h4>${esc(t(title))}</h4><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
     const isDraft = drafts.entries.some(x => x.id === id);
-    show(`<p class="kicker">${esc([e.type, e.lang, isDraft ? 'draft' : 'published'].filter(Boolean).join(' · '))}</p>
-      <h2>${esc(e.term)}</h2><p class="lead">${esc(e.meaning)}</p>
-      ${e.explanation ? `<h4>Explanation</h4><p class="prose">${esc(e.explanation)}</p>` : ''}
+    show(`<p class="kicker">${esc([t(e.type), e.lang, t(isDraft ? 'draft' : 'published')].filter(Boolean).join(' · '))}</p>
+      <h2>${esc(e.term)}</h2><p class="lead">${mark(e.meaning, e.term)}</p>
+      ${e.explanation ? `<h4>${esc(t('Explanation'))}</h4><p class="prose">${esc(e.explanation)}</p>` : ''}
       ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}
-      ${e.note ? `<h4>My note</h4><p class="prose">${esc(e.note)}</p>` : ''}
-      <p class="tags">${e.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</p>
-      <p class="meta">Source: ${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${esc(e.source)}</a>` : esc(e.source)} · ${esc(date(e.updated))}</p>
+      ${e.note ? `<h4>${esc(t('My note'))}</h4><p class="prose">${esc(e.note)}</p>` : ''}
+      <p class="tags">${e.tags.map(c => `<span>#${esc(c)}</span>`).join('')}</p>
+      <p class="meta">${e.sourceUrl ? `${esc(t('Source'))}: <a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener">${esc(e.source)}</a>` : `${esc(t('Filed by'))} ${esc(e.source)}`} · ${esc(date(e.updated))}</p>
       <div class="row">
-        <button class="ghost" data-do="speak">🔊 Listen</button><button class="ghost" data-do="copy">Copy</button><button class="ghost" data-do="link">Copy link</button>
-        <button class="ghost" data-do="again">Ask again</button><span class="grow"></span>
-        <button class="ghost danger" data-do="delete">Delete</button><button class="btn" data-do="edit">Edit</button>
+        <button class="ghost" data-do="speak">🔊 ${esc(t('Listen'))}</button><button class="ghost" data-do="copy">${esc(t('Copy'))}</button><button class="ghost" data-do="link">${esc(t('Copy link'))}</button>
+        <button class="ghost" data-do="again">${esc(t('Ask again'))}</button><span class="grow"></span>
+        <button class="ghost danger" data-do="delete">${esc(t('Delete'))}</button><button class="btn" data-do="edit">${esc(t('Edit'))}</button>
       </div>`);
     $('#body').dataset.id = id;
   }
@@ -160,24 +167,24 @@
   const clip = text => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Copied.'), () => toast('Copy was blocked by the browser.', true));
 
   function edit(e) {
-    const f = (name, label, value, area) => `<label class="field">${label}${area ? `<textarea name="${name}" rows="${area}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}">`}</label>`;
+    const f = (name, label, value, area) => `<label class="field">${esc(t(label))}${area ? `<textarea name="${name}" rows="${area}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}">`}</label>`;
     const old = e.id && find(e.id);
-    show(`<h2>${old ? 'Edit entry' : 'New entry'}</h2><form id="editor">
-      <label class="field">Word or sentence<input name="term" value="${esc(e.term || '')}" ${old ? 'readonly' : 'required'} maxlength="600"></label>
-      <label class="field">Meaning<textarea name="meaning" rows="3" required>${esc(e.meaning || '')}</textarea></label>
+    show(`<h2>${esc(t(old ? 'Edit entry' : 'New entry'))}</h2><form id="editor">
+      <label class="field">${esc(t('Word or sentence'))}<input name="term" value="${esc(e.term || '')}" ${old ? 'readonly' : 'required'} maxlength="600"></label>
+      <label class="field">${esc(t('Meaning'))}<textarea name="meaning" rows="3" required>${esc(e.meaning || '')}</textarea></label>
       ${f('explanation', 'Explanation', e.explanation || '', 4)}
       ${f('examples', 'Examples (one per line)', (e.examples || []).join('\n'), 3)}
       ${f('synonyms', 'Synonyms (comma separated)', (e.synonyms || []).join(', '))}
       ${f('tags', 'Tags (comma separated)', (e.tags || []).join(', '))}
       ${f('lang', 'Language', e.lang || '')}
       ${f('note', 'My note', e.note || '', 2)}
-      <div class="row"><span class="grow"></span><button class="btn">Save draft</button></div></form>`);
+      <div class="row"><span class="grow"></span><button class="btn">${esc(t('Save draft'))}</button></div></form>`);
     $('#editor').onsubmit = ev => {
       ev.preventDefault();
       const v = Object.fromEntries(new FormData(ev.target));
       if (!v.term.trim() || !v.meaning.trim()) return toast('Word and meaning are required.', true);
       if (!old && find(Store.slug(v.term))) return toast('That term is already in the index.', true);
-      const next = entry({ ...old, ...v, created: old?.created, updated: Date.now(), source: old?.source || 'manual', sourceUrl: old?.sourceUrl });
+      const next = entry({ ...old, ...v, short: old && v.meaning.trim() === old.meaning ? old.short : '', created: old?.created, updated: Date.now(), source: old?.source || 'manual', sourceUrl: old?.sourceUrl });
       put(next); detail(next.id); toast('Saved as draft.');
     };
   }
@@ -230,9 +237,9 @@
     if (!g.owner || !g.repo || !g.branch || !secrets.token) return push();
     const dir = g.dir.replace(/^\/+|\/+$/g, '');
     const files = Object.keys(Store.changes(data, drafts)).map(p => (dir ? dir + '/' : '') + p);
-    show(`<h2>Push content?</h2><p>To <b>${esc(g.owner)}/${esc(g.repo)}</b>, branch <b>${esc(g.branch)}</b>. Only glossary content is written; the app files are not touched.</p>
+    show(`<h2>${esc(t('Push content?'))}</h2><p>To <b>${esc(g.owner)}/${esc(g.repo)}</b>, branch <b>${esc(g.branch)}</b>. ${esc(t('Only glossary content is written; the app files are not touched.'))}</p>
       <ul>${files.slice(0, 12).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${files.length > 12 ? `<p class="meta">and ${files.length - 12} more</p>` : ''}
-      <div class="row"><button class="ghost" data-act="close">Cancel</button><span class="grow"></span><button class="btn" data-act="send">Push now</button></div>`);
+      <div class="row"><button class="ghost" data-act="close">${esc(t('Cancel'))}</button><span class="grow"></span><button class="btn" data-act="send">${esc(t('Push now'))}</button></div>`);
   }
 
   async function push() {
@@ -251,8 +258,8 @@
       for (const [id, t] of Object.entries(sent.deleted)) if (drafts.deleted[id] === t) delete drafts.deleted[id];
       saveDrafts(); render();
       FX.burst(innerWidth / 2, innerHeight / 2);
-      show(`<h2>Pushed ✓</h2><p>One commit is on <b>${esc(cfg.branch)}</b>. GitHub Pages usually needs a minute or so to rebuild.</p>
-        <p class="row"><a class="btn" href="${esc(res.url)}" target="_blank" rel="noopener">View commit</a></p>`);
+      show(`<h2>${esc(t('Pushed ✓'))}</h2><p>One commit is on <b>${esc(cfg.branch)}</b>. GitHub Pages usually needs a minute or so to rebuild.</p>
+        <p class="row"><a class="btn" href="${esc(res.url)}" target="_blank" rel="noopener">${esc(t('View commit'))}</a></p>`);
     } catch (err) {
       const hint = err.status === 401 ? ' The token is wrong or expired.' : err.status === 403 || err.status === 404 ? ' Check owner, repo, branch, and that the token has “Contents: Read and write” on this repo.' : '';
       toast(err.message + hint + ' Your drafts are safe.', true);
@@ -260,37 +267,39 @@
   }
 
   function pending() {
-    show(`<h2>Waiting to push</h2>
+    show(`<h2>${esc(t('Waiting to push'))}</h2>
       ${drafts.entries.map(e => `<button class="found" data-open="${esc(e.id)}">＋ ${esc(e.term)}</button>`).join('')}
       ${Object.keys(drafts.deleted).map(id => `<button class="found" data-restore="${esc(id)}">－ ${esc(id)} (delete; tap to keep it)</button>`).join('')}
-      <div class="row"><button class="btn" data-act="push">Push to GitHub</button><button class="ghost" data-act="export">Export ZIP</button></div>`);
+      <div class="row"><button class="btn" data-act="push">${esc(t('Push to GitHub'))}</button><button class="ghost" data-act="export">${esc(t('Export ZIP'))}</button></div>`);
   }
 
   /* ---------- settings ---------- */
   function settings() {
     const aiName = prefs.engine === 'free' ? 'gemini' : prefs.engine;
     const g = prefs.gh, ai = prefs.ai[aiName] || {};
-    const field = (id, label, value, type = 'text', hint = '') => `<label class="field">${label}<input id="${id}" type="${type}" value="${esc(value)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
-    show(`<h2>Settings</h2>
-      <h4>Look</h4>
+    const field = (id, label, value, type = 'text', hint = '') => `<label class="field">${esc(t(label))}<input id="${id}" type="${type}" value="${esc(value)}" placeholder="${esc(hint)}" autocomplete="off" spellcheck="false"></label>`;
+    show(`<h2>${esc(t('Settings'))}</h2>
+      <h4>${esc(t('Look'))}</h4>
       <div class="swatches" role="group" aria-label="Accent color">${[['green', '#2BEE34'], ['lime', '#c5ee34'], ['cyan', '#4fd8e8'], ['sakura', '#ff8fc7'], ['amber', '#ffc247'], ['violet', '#b49bff']].map(([n, c]) => `<button type="button" data-accent-pick="${n}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${prefs.accent === n}"></button>`).join('')}</div>
-      <label class="check"><input type="checkbox" id="c-motion" ${prefs.motion === 'on' ? 'checked' : ''}> Animations</label>
-      <h4>AI engine (optional)</h4>
-      <label class="field">Provider<select id="c-ai">${Object.entries(Engines.AI).map(([k, v]) => `<option value="${k}" ${k === aiName ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
+      <label class="check"><input type="checkbox" id="c-motion" ${prefs.motion === 'on' ? 'checked' : ''}> ${esc(t('Animations'))}</label>
+      <label class="check"><input type="checkbox" id="c-ticker" ${prefs.ticker ? 'checked' : ''}> ${esc(t('News ticker'))}</label>
+      <label class="check"><input type="checkbox" id="c-auto" ${prefs.auto ? 'checked' : ''}> ${esc(t('Auto next in “Did you know?” and Recall'))}</label>
+      <h4>${esc(t('AI engine (optional)'))}</h4>
+      <label class="field">${esc(t('Provider'))}<select id="c-ai">${Object.entries(Engines.AI).map(([k, v]) => `<option value="${k}" ${k === aiName ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
       ${field('c-key', 'API key', secrets.keys[aiName] || '', 'password')}
       ${field('c-model', 'Model', ai.model || '', 'text', Engines.AI[aiName].model || 'pick one with Load models')}
       <datalist id="models"></datalist>
       ${aiName === 'openai' ? field('c-base', 'Base URL', ai.base || '', 'url', 'https://api.openai.com/v1') : ''}
-      <div class="row"><button type="button" class="ghost" data-do="models">Load models</button></div>
-      <h4>GitHub (only needed for the Push button)</h4>
+      <div class="row"><button type="button" class="ghost" data-do="models">${esc(t('Load models'))}</button></div>
+      <h4>${esc(t('GitHub (only needed for the Push button)'))}</h4>
       ${field('c-owner', 'Owner', g.owner)}${field('c-repo', 'Repository', g.repo)}${field('c-branch', 'Branch', g.branch)}
       ${field('c-dir', 'Site folder inside the repo', g.dir, 'text', 'empty = repo root, or docs')}
       ${field('c-token', 'Fine-grained token (this repo only, Contents: Read and write)', secrets.token, 'password')}
-      <label class="check"><input type="checkbox" id="c-remember" ${prefs.remember ? 'checked' : ''}> Remember keys on this device</label>
-      <p class="note">Keys stay in this browser and are never written into the site. Without “Remember” they vanish when the tab closes. All pages on the same <b>github.io</b> address share this storage, so only remember keys if you trust every page you host there.</p>
-      <p class="note">What leaves your device: the term (and context) goes to the engine you pick: Wikimedia and MyMemory for free dictionaries, or your AI provider. Free AI tiers may use it to improve their products.</p>
-      <h4>Backup</h4>
-      <div class="row"><button type="button" class="ghost" data-do="backup">Download JSON</button><label class="ghost">Import JSON<input type="file" id="c-import" accept=".json,application/json" hidden></label><button type="button" class="ghost danger" data-do="forget">Forget keys</button><span class="grow"></span><button type="button" class="btn" data-act="close">Done</button></div>`);
+      <label class="check"><input type="checkbox" id="c-remember" ${prefs.remember ? 'checked' : ''}> ${esc(t('Remember keys on this device'))}</label>
+      <p class="note">${esc(t('Keys stay in this browser and are never written into the site. Without “Remember” they vanish when the tab closes. All pages on the same github.io address share this storage.'))}</p>
+      <p class="note">${esc(t('What leaves your device: the term (and context) goes to the engine you pick. Free AI tiers may use it to improve their products.'))}</p>
+      <h4>${esc(t('Backup'))}</h4>
+      <div class="row"><button type="button" class="ghost" data-do="backup">${esc(t('Download JSON'))}</button><label class="ghost">${esc(t('Import JSON'))}<input type="file" id="c-import" accept=".json,application/json" hidden></label><button type="button" class="ghost danger" data-do="forget">${esc(t('Forget keys'))}</button><span class="grow"></span><button type="button" class="btn" data-act="close">${esc(t('Done'))}</button></div>`);
     $('#c-model').setAttribute('list', 'models');
     $('#body').oninput = null;
     $('#c-ai').onchange = e => { prefs.engine = e.target.value; $('#engine').value = prefs.engine; savePrefs(); settings(); };
@@ -302,7 +311,9 @@
     for (const k of ['owner', 'repo', 'branch', 'dir']) bind('c-' + k, v => { prefs.gh[k] = v; savePrefs(); });
     bind('c-token', v => { secrets.token = v; saveSecrets(); });
     $('#c-remember').onchange = e => { prefs.remember = e.target.checked; savePrefs(); saveSecrets(); };
-    $('#c-motion').onchange = e => { prefs.motion = e.target.checked ? 'on' : 'off'; savePrefs(); applyLook(); };
+    $('#c-motion').onchange = e => { prefs.motion = e.target.checked ? 'on' : 'off'; savePrefs(); applyLook(); UI.refresh(data.entries, true); };
+    $('#c-ticker').onchange = e => { prefs.ticker = e.target.checked; savePrefs(); UI.refresh(data.entries, true); };
+    $('#c-auto').onchange = e => { prefs.auto = e.target.checked; savePrefs(); };
     $('#c-import').onchange = async e => {
       try {
         const file = JSON.parse(await e.target.files[0].text());
@@ -324,18 +335,18 @@
     const deck = [...data.entries].sort(() => Math.random() - .5).slice(0, 10);
     let i = 0, known = 0;
     (function next() {
-      if (i >= deck.length) return show(`<h2>${known} / ${deck.length}</h2><p>remembered this round.</p><div class="row"><button class="btn" data-act="quiz">Again</button></div>`);
+      if (i >= deck.length) return show(`<h2>${known} / ${deck.length}</h2><p>${esc(t('remembered this round.'))}</p><div class="row"><button class="btn" data-act="quiz">${esc(t('Again'))}</button></div>`);
       const e = deck[i];
-      show(`<p class="kicker">card ${i + 1} of ${deck.length}</p><div class="flip"><button type="button" aria-label="Flip card"><span>${esc(e.term)}</span><span>${esc(e.meaning)}</span></button></div>
-        <div class="row"><button class="ghost" id="q-no">Not yet</button><span class="grow"></span><button class="btn" id="q-yes">I knew it</button></div>`);
+      show(`<p class="kicker">${esc(t('card'))} ${i + 1} ${esc(t('of'))} ${deck.length}</p><div class="flip"><button type="button" aria-label="Flip card"><span>${esc(e.term)}</span><span>${esc(e.meaning)}</span></button></div>
+        <div class="row"><button class="ghost" id="d-no">${esc(t('Not yet'))}</button><span class="grow"></span><button class="btn" id="d-yes">${esc(t('I knew it'))}</button></div>`);
       const card = $('.flip button'); card.onclick = () => card.classList.toggle('on');
-      $('#q-no').onclick = () => { i++; next(); };
-      $('#q-yes').onclick = () => { i++; known++; next(); };
+      $('#d-no').onclick = () => { i++; next(); };
+      $('#d-yes').onclick = () => { i++; known++; next(); };
     })();
   }
 
   function palette() {
-    show('<h2>Search</h2><label class="field">Type a term<input id="p-q" autocomplete="off"></label><div id="p-list" role="listbox"></div>');
+    show(`<h2>${esc(t('Search'))}</h2><label class="field">${esc(t('Type a term'))}<input id="p-q" autocomplete="off" autocapitalize="off" autofocus></label><div id="p-list" role="listbox"></div>`);
     const input = $('#p-q'), out = $('#p-list');
     let sel = 0;
     const draw = () => {
@@ -357,17 +368,19 @@
 
   /* ---------- events ---------- */
   const actions = {
-    palette, quiz, settings, close, push: confirmPush, send: push, pending, export: exportZip,
+    palette, quiz, settings, about, close, push: confirmPush, send: push, pending, export: exportZip,
     manual: () => edit({ term: $('#term').value.trim() }),
     theme: () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyLook(); },
   };
   document.addEventListener('click', ev => {
-    const t = ev.target.closest('button, [data-open]');
-    if (!t) { if (ev.target === $('#modal')) close(); return; }
-    const d = t.dataset;
+    const el = ev.target.closest('button, [data-open]');
+    if (!el) { if (ev.target === $('#modal')) close(); return; }
+    const d = el.dataset;
     if (d.act) return actions[d.act]();
     if (d.open) return detail(d.open);
-    if (d.tag !== undefined) { tag = d.tag; limit = 60; chips(); return cards(); }
+    if (d.lang) return setLang(d.lang);
+    if (d.letter !== undefined) { letter = d.letter; limit = 60; return cards(); }
+    if (d.nav) { const to = d.nav === 'top' ? document.body : $('#' + d.nav); return setTimeout(() => to.scrollIntoView({ behavior: FX.still() ? 'auto' : 'smooth' }), 450); }
     if (d.ask) { close(); $('#term').value = d.ask; return $('#ask').requestSubmit(); }
     if (d.restore) { delete drafts.deleted[d.restore]; saveDrafts(); render(); return pending(); }
     if (d.accentPick) { prefs.accent = d.accentPick; savePrefs(); applyLook(); return settings(); }
@@ -401,7 +414,9 @@
   $('#term').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#ask').requestSubmit(); } };
   const refilter = () => { limit = 60; cards(); };
   $('#q').oninput = refilter; $('#sort').onchange = refilter;
-  $('#tagsel').onchange = e => { tag = e.target.value; limit = 60; chips(); cards(); };
+  $('#tagsel').onchange = e => setCategory(e.target.value);
+  // Tapping anywhere on the console that is not a control opens the keyboard.
+  $('#ask').addEventListener('click', e => { if (!e.target.closest('input, textarea, select, button, label, a')) $('#term').focus(); });
   $('#more').onclick = () => { limit += 60; cards(); };
   for (const id of ['engine', 'from', 'answer']) {
     $('#' + id).value = prefs[id];
@@ -429,7 +444,7 @@
 
   (async function init() {
     $('#ver').textContent = 'v' + VERSION;
-    applyLook(); typing(); FX.reveal(document);
+    applyLook(); UI.init({ prefs, label, open: detail, category: setCategory }); setLang(prefs.lang); typing(); FX.reveal(document);
     const cached = local.get('pushed', null);
     try {
       const r = await fetch('data/glossary.json', { cache: 'no-store' });

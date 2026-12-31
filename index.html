@@ -20,73 +20,109 @@
 <div class="grid-floor" aria-hidden="true"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 
+<div class="top">
 <header class="bar">
   <a class="brand" href="#/"><svg viewBox="0 0 132 96" aria-hidden="true"><path fill="currentColor" d="M76 72h48v16H76z"/><path fill="var(--signal)" d="M8 8l60 40-60 40z"/></svg><b>HIKARI <em>./GLOSSARY</em></b></a>
   <nav>
-    <button class="ghost" data-act="palette" title="Search (Ctrl+K)">Search <kbd>Ctrl K</kbd></button>
-    <button class="ghost" data-act="quiz">Quiz</button>
-    <button class="ghost" data-act="theme" aria-label="Toggle light or dark theme">◐</button>
-    <button class="ghost" data-act="settings">Settings</button>
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="id">ID</button></div>
+    <button class="ghost icon" data-act="palette" data-i18n-aria-label="Search" title="Ctrl+K">⌕</button>
+    <button class="ghost icon" data-act="theme" aria-label="Toggle light or dark theme">◐</button>
+    <button type="button" id="burger" data-i18n-aria-label="Menu"><i></i><i></i><i></i></button>
   </nav>
 </header>
+<div id="ticker" hidden>
+  <button type="button" class="tk-label" data-nav="index" data-i18n="Did you know?"></button>
+  <div class="tk-view"><div id="tk-track"></div></div>
+</div>
+</div>
+
+<dialog id="navmenu" aria-label="Menu">
+  <i class="band a" aria-hidden="true"></i><i class="band b" aria-hidden="true"></i><i class="band c" aria-hidden="true"></i>
+  <button type="button" id="navclose" data-i18n-aria-label="Close"><i></i><i></i></button>
+  <ul>
+    <li><button type="button" data-nav="top" data-i18n="Home"></button></li>
+    <li><button type="button" data-nav="index" data-i18n="Library A–Z"></button></li>
+    <li><button type="button" data-act="quiz" data-i18n="Quiz"></button></li>
+    <li><button type="button" data-act="settings" data-i18n="Settings"></button></li>
+    <li><button type="button" data-act="about" data-i18n="About"></button></li>
+  </ul>
+</dialog>
 
 <main>
   <section class="hero">
-    <p class="kicker reveal">▸_ your own dictionary, on GitHub Pages</p>
-    <h1><span class="l1">What does it</span><span class="l2" id="typed">mean?</span></h1>
-    <p class="sub reveal">Ask HIKARI about a word or a whole sentence. The answer is filed in your index. Push now, or collect a few first.</p>
+    <p class="kicker reveal" data-i18n="▸_ your own dictionary, on GitHub Pages">▸_ your own dictionary, on GitHub Pages</p>
+    <h1><span class="l1" data-i18n="What does it">What does it</span><span class="l2" id="typed">mean?</span></h1>
+    <p class="sub reveal" data-i18n="Ask HIKARI about a word or a whole sentence. The answer is filed in your index. Push now, or collect a few first.">Ask HIKARI about a word or a whole sentence. The answer is filed in your index. Push now, or collect a few first.</p>
 
-    <form id="ask" class="console tilt reveal">
+    <form id="ask" class="console">
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i><span>ask@hikari:~$</span></div>
-      <label class="sr" for="term">Word or sentence</label>
-      <textarea id="term" rows="2" maxlength="600" placeholder="A word or a sentence…" required></textarea>
+      <label class="sr" for="term" data-i18n="Word or sentence">Word or sentence</label>
+      <textarea id="term" rows="2" maxlength="600" data-i18n-placeholder="A word or a sentence…" enterkeyhint="send" autocapitalize="off" required></textarea>
       <label class="sr" for="context">Context (optional)</label>
-      <input id="context" maxlength="300" placeholder="Context (optional): where did you see it?">
+      <input id="context" maxlength="300" data-i18n-placeholder="Context (optional): where did you see it?">
       <div class="row">
-        <label>Engine <select id="engine"><option value="free">Free dictionaries</option><option value="gemini">Gemini AI</option><option value="claude">Claude AI</option><option value="openai">OpenAI-compatible</option></select></label>
-        <label>Term language <select id="from"><option value="auto">Auto</option><option value="id">Indonesian</option><option value="en">English</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="ar">Arabic</option><option value="jv">Javanese</option><option value="su">Sundanese</option></select></label>
-        <label>Answer in <select id="answer"><option value="id">Indonesian</option><option value="en">English</option></select></label>
+        <label><span data-i18n="Engine">Engine</span> <select id="engine"><option value="free" data-i18n="Free dictionaries">Free dictionaries</option><option value="gemini">Gemini AI</option><option value="claude">Claude AI</option><option value="openai">OpenAI-compatible</option></select></label>
+        <label><span data-i18n="Term language">Term language</span> <select id="from"><option value="auto" data-i18n="Auto">Auto</option><option value="id" data-i18n="Indonesian">Indonesian</option><option value="en" data-i18n="English">English</option><option value="ja" data-i18n="Japanese">Japanese</option><option value="ko" data-i18n="Korean">Korean</option><option value="ar" data-i18n="Arabic">Arabic</option><option value="jv" data-i18n="Javanese">Javanese</option><option value="su" data-i18n="Sundanese">Sundanese</option></select></label>
+        <label><span data-i18n="Answer in">Answer in</span> <select id="answer"><option value="id" data-i18n="Indonesian">Indonesian</option><option value="en" data-i18n="English">English</option></select></label>
         <span class="grow"></span>
-        <button type="button" class="ghost" data-act="manual">Write it myself</button>
-        <button class="btn" id="go">Ask HIKARI ▸</button>
+        <button type="button" class="ghost" data-act="manual" data-i18n="Write it myself">Write it myself</button>
+        <button class="btn" id="go" data-i18n="Ask HIKARI ▸">Ask HIKARI ▸</button>
       </div>
       <div id="log" role="status" aria-live="polite"></div>
     </form>
   </section>
 
-  <section class="stats" aria-label="Statistics">
-    <div class="stat tilt reveal"><b id="s-total">0</b><span>entries</span></div>
-    <div class="stat tilt reveal"><b id="s-draft">0</b><span>waiting to push</span></div>
-    <div class="stat tilt reveal"><b id="s-week">0</b><span>added this week</span></div>
-    <div class="stat tilt reveal"><b id="s-lang">0</b><span>languages</span></div>
+  <section aria-labelledby="deck-h" class="reveal">
+    <div class="head"><div><h2 id="deck-h" data-i18n="Explore the deck"></h2><p class="dim" data-i18n="Drag, scroll or tap a card"></p></div>
+      <div class="tools"><button class="ghost icon" id="deck-prev" data-i18n-aria-label="Previous">‹</button><button class="ghost icon" id="deck-next" data-i18n-aria-label="Next">›</button><button class="ghost" id="deck-shuffle" data-i18n="Shuffle"></button></div></div>
+    <div id="deck"></div>
   </section>
 
   <section class="duo">
-    <article class="panel tilt reveal"><h2>Activity <small>last 20 weeks</small></h2><div id="heat"></div></article>
-    <article class="panel tilt reveal" id="daily"></article>
+    <article class="panel news reveal" id="dyk">
+      <header><h2 data-i18n="Did you know?"></h2><div class="tools"><button class="ghost icon" id="dyk-prev" data-i18n-aria-label="Previous">‹</button><button class="ghost icon" id="dyk-shuffle" data-i18n-aria-label="Shuffle">⤮</button><button class="ghost icon" id="dyk-next" data-i18n-aria-label="Next">›</button></div></header>
+      <i id="dyk-bar" aria-hidden="true"></i>
+      <div id="dyk-body"></div>
+      <button class="ghost" id="dyk-more" data-i18n="More like this"></button>
+    </article>
+    <article class="panel reveal" id="quizcard">
+      <header><h2 data-i18n="Quick quiz"></h2><button class="ghost icon" id="q-skip" data-i18n-aria-label="Next question">↻</button></header>
+      <p class="kicker" data-i18n="Which term is this?"></p>
+      <div id="quiz-body"></div>
+    </article>
+  </section>
+
+  <section class="duo">
+    <article class="panel reveal"><h2 data-i18n="Newly added"></h2><ol id="fresh"></ol></article>
+    <article class="panel tilt reveal" id="recall"><h2 data-i18n="Recall"></h2><div id="recall-body"></div></article>
   </section>
 
   <section id="index">
     <div class="index-head reveal">
-      <h2>Index</h2>
-      <input id="q" type="search" placeholder="Filter the index…" aria-label="Filter the index">
-      <select id="tagsel" aria-label="Category"></select>
-      <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="az">A → Z</option></select>
+      <h2 data-i18n="Library"></h2>
+      <input id="q" type="search" data-i18n-placeholder="Filter the library…" data-i18n-aria-label="Filter the library…">
+      <select id="tagsel" data-i18n-aria-label="Category"></select>
+      <select id="sort" data-i18n-aria-label="View"><option value="az" data-i18n="A–Z"></option><option value="new" data-i18n="Newest"></option></select>
     </div>
-    <div id="chips" class="chips" role="group" aria-label="Filter by tag"></div>
-    <div id="cards" class="cards"></div>
+    <p id="speech" aria-live="polite"></p>
+    <div id="bubbles" role="group" aria-label="Category"></div>
+    <div id="letters" role="group" aria-label="A–Z"></div>
+    <p class="dim" id="found"></p>
+    <div id="cards"></div>
     <button id="more" class="ghost" hidden></button>
   </section>
 </main>
 
-<footer>▸_ HIKARI ./GLOSSARY <span id="ver">v0.2.0</span> · part of the HIKARI family</footer>
+<footer>▸_ HIKARI ./GLOSSARY <span id="ver">v0.3.0</span> · part of the HIKARI family</footer>
 
 <div id="dock" hidden>
-  <b><span id="d-count">0</span> pending</b>
-  <button class="btn" data-act="push">Push to GitHub</button>
-  <button class="ghost" data-act="export">Export ZIP</button>
-  <button class="ghost" data-act="pending">Review</button>
+  <b><span id="d-count">0</span> <span data-i18n="pending">pending</span></b>
+  <button class="btn" data-act="push" data-i18n="Push to GitHub">Push to GitHub</button>
+  <button class="ghost" data-act="export" data-i18n="Export ZIP">Export ZIP</button>
+  <button class="ghost" data-act="pending" data-i18n="Review">Review</button>
 </div>
+
+<div class="blur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
 <dialog id="modal" aria-label="Dialog"><button class="x" data-act="close" aria-label="Close">×</button><div id="body"></div></dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
@@ -95,6 +131,8 @@
 <script src="assets/store.js"></script>
 <script src="assets/engines.js"></script>
 <script src="assets/fx.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/widgets.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

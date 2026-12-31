@@ -22,6 +22,7 @@
       id: slug(term), term, type: kind(term),
       lang: String(o.lang || '').slice(0, 40),
       meaning: String(o.meaning || '').trim().slice(0, 3000),
+      short: String(o.short || '').trim().slice(0, 600),
       explanation: String(o.explanation || '').trim().slice(0, 6000),
       examples: lines(o.examples), synonyms: list(o.synonyms),
       tags: [...new Set(list(o.tags).map(t => t.toLowerCase().replace(/^#/, '')))],
@@ -55,6 +56,8 @@
   }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Escaped text with the first mention of the term in bold.
+  const mark = (text, term) => { const s = String(text), i = s.indexOf(term); return i < 0 || !term ? esc(s) : esc(s.slice(0, i)) + '<b>' + esc(term) + '</b>' + esc(s.slice(i + term.length)); };
   const LOGO = '<svg viewBox="0 0 132 96" aria-hidden="true"><path fill="currentColor" d="M76 72h48v16H76z"/><path fill="var(--signal)" d="M8 8l60 40-60 40z"/></svg>';
 
   // One permanent, script-free HTML page per entry.
@@ -77,11 +80,11 @@
 <a class="brand" href="../">${LOGO}<b>HIKARI <em>./GLOSSARY</em></b></a>
 <p class="kicker">${esc([e.type, e.lang].filter(Boolean).join(' · '))}</p>
 <h1>${esc(e.term)}</h1>
-<p class="lead">${esc(e.meaning)}</p>
+<p class="lead">${mark(e.meaning, e.term)}</p>
 ${e.explanation ? `<p class="prose">${esc(e.explanation)}</p>` : ''}
 ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My note</h2><p class="prose">${esc(e.note)}</p>` : ''}
 <p class="tags">${e.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</p>
-<p class="meta">Source: ${e.sourceUrl ? `<a href="${esc(e.sourceUrl)}" rel="noopener">${esc(e.source)}</a>` : esc(e.source)} · ${new Date(e.updated).toISOString().slice(0, 10)}</p>
+<p class="meta">${e.sourceUrl ? `Source: <a href="${esc(e.sourceUrl)}" rel="noopener">${esc(e.source)}</a>` : `Filed by ${esc(e.source)}`} · ${new Date(e.updated).toISOString().slice(0, 10)}</p>
 <a class="btn" href="../#/w/${encodeURIComponent(e.id)}">Open in dashboard</a>
 </main>
 </body>
@@ -174,6 +177,6 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
     }
   }
 
-  const api = { empty, slug, kind, entry, merge, esc, page, isContent, json, changes, zip, publish, LOGO };
+  const api = { empty, slug, kind, entry, merge, esc, mark, page, isContent, json, changes, zip, publish, LOGO };
   if (typeof module !== 'undefined') module.exports = api; else root.Store = api;
 })(this);

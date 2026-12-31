@@ -78,13 +78,6 @@
   const seen = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); seen.unobserve(x.target); } }), { rootMargin: '40px' });
   const reveal = scope => scope.querySelectorAll('.reveal:not(.in)').forEach(el => seen.observe(el));
 
-  function count(el, to) {
-    const from = Number(el.textContent) || 0;
-    if (still() || from === to) { el.textContent = to; return; }
-    const t0 = performance.now();
-    (function step(t) { const k = Math.min(1, (t - t0) / 700); el.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); })(t0);
-  }
-
   function burst(x, y) {
     if (still()) return;
     for (let i = 0; i < 22; i++) {
@@ -97,5 +90,5 @@
   }
 
   size();
-  root.FX = { start, colors, reveal, count, burst, still };
+  root.FX = { start, colors, reveal, burst, still };
 })(this);

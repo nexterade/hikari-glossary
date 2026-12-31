@@ -1,8 +1,25 @@
 # Changelog
 
+## [0.3.0] - 2026-12-31
+### Added
+- News ticker and "Did you know?" card with shuffle, auto next and a repeating queue, plus settings switches
+- Draggable card deck, quick quiz, rotating recall card and newly added list
+- Library A-Z per category with a bubble slider and letter index
+- Diagonal menu (Home, Library, Quiz, Settings, About), gradual blur at the bottom edge
+- EN/ID interface switch in the header
+- GitHub Actions workflow that tests and deploys to Pages
+- README screenshots
+### Changed
+- Library rewritten in HIKARI's voice: 975 terms in 28 categories; source labels removed
+- Category bubbles replace the tag chips
+### Removed
+- Statistics tiles and activity heatmap (replaced by the cards above)
+### Fixed
+- The phone keyboard sometimes did not open on the ask form (the form no longer tilts or slides; tapping it focuses the input)
+
 ## [0.2.0] - 2026-12-31
 ### Added
-- Seed content from Creative Glossary 1.0.0 and the PERNAH Glosarium, with one page per entry
+- Seed glossary content, with one page per entry
 - Category filter and "Show more" paging
 - Confirmation before Push, listing the files to be written
 ### Changed
