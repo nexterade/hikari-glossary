@@ -4,7 +4,7 @@
   const t = I18N.t;
   const $ = s => document.querySelector(s);
   const doc = document.documentElement;
-  const VERSION = '0.3.0';
+  const VERSION = '0.4.0';
 
   // Project Pages share one origin, so keys are namespaced by site path.
   const NS = 'glossary:' + location.pathname.replace(/index\.html$/, '') + ':';
@@ -224,11 +224,9 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function exportZip() {
-    const files = Store.changes(data, drafts);
+    const files = Store.changes(data);
     download(`glossary-changes-${new Date().toISOString().slice(0, 10)}.zip`, Store.zip(files), 'application/zip');
-    const gone = Object.keys(files).filter(p => files[p] === null);
-    show(`<h2>ZIP exported</h2><p>Unzip it into your site folder and push with your own tools.</p>
-      ${gone.length ? `<p class="note">Also delete these files yourself:<br>${gone.map(esc).join('<br>')}</p>` : ''}
+    show(`<h2>ZIP exported</h2><p>Unzip it into your site folder and push with your own tools. It replaces data/glossary.json.</p>
       <p class="note">Your drafts stay here until the published site contains them.</p>`);
   }
 
@@ -236,7 +234,7 @@
     const g = prefs.gh;
     if (!g.owner || !g.repo || !g.branch || !secrets.token) return push();
     const dir = g.dir.replace(/^\/+|\/+$/g, '');
-    const files = Object.keys(Store.changes(data, drafts)).map(p => (dir ? dir + '/' : '') + p);
+    const files = Object.keys(Store.changes(data)).map(p => (dir ? dir + '/' : '') + p);
     show(`<h2>${esc(t('Push content?'))}</h2><p>To <b>${esc(g.owner)}/${esc(g.repo)}</b>, branch <b>${esc(g.branch)}</b>. ${esc(t('Only glossary content is written; the app files are not touched.'))}</p>
       <ul>${files.slice(0, 12).map(f => `<li>${esc(f)}</li>`).join('')}</ul>${files.length > 12 ? `<p class="meta">and ${files.length - 12} more</p>` : ''}
       <div class="row"><button class="ghost" data-act="close">${esc(t('Cancel'))}</button><span class="grow"></span><button class="btn" data-act="send">${esc(t('Push now'))}</button></div>`);

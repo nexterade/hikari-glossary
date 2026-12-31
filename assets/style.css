@@ -231,14 +231,6 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}
 .toast.err{border-color:#ff6b6b}
 .spark{position:fixed;z-index:70;width:7px;height:7px;background:var(--accent);pointer-events:none;border-radius:2px}
 
-/* static entry pages */
-.entry-page .sheet{width:min(720px,100% - 28px);margin:28px auto;padding:clamp(20px,5vw,40px);background:var(--surface);border:1px solid var(--border);border-radius:18px;animation:zoom .6s both}
-.entry-page h1{font:700 clamp(28px,6vw,48px)/1.2 var(--mono);translate:none;overflow-wrap:anywhere}
-.entry-page h2{margin-top:18px;color:var(--accent)}
-.entry-page .prose{margin-top:10px}
-.entry-page .brand{margin-bottom:24px}
-.entry-page .btn{margin-top:18px}
-
 /* header, ticker, menu, blur */
 .top{position:sticky;top:0;z-index:20}
 .bar{position:static}

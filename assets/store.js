@@ -1,4 +1,4 @@
-/* Data model, merge, static pages, ZIP and GitHub publish. No DOM here. */
+/* Data model, merge, ZIP and GitHub publish. No DOM here. */
 (function (root) {
   'use strict';
   const empty = () => ({ version: 1, updated: 0, entries: [], deleted: {} });
@@ -60,49 +60,12 @@
   const mark = (text, term) => { const s = String(text), i = s.indexOf(term); return i < 0 || !term ? esc(s) : esc(s.slice(0, i)) + '<b>' + esc(term) + '</b>' + esc(s.slice(i + term.length)); };
   const LOGO = '<svg viewBox="0 0 132 96" aria-hidden="true"><path fill="currentColor" d="M76 72h48v16H76z"/><path fill="var(--signal)" d="M8 8l60 40-60 40z"/></svg>';
 
-  // One permanent, script-free HTML page per entry.
-  function page(e) {
-    const ul = (title, items) => items.length ? `<h2>${title}</h2><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    return `<!doctype html>
-<html lang="en" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'">
-<title>${esc(e.term)} · ▸_ HIKARI ./GLOSSARY</title>
-<meta name="description" content="${esc(e.meaning.slice(0, 160))}">
-<link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="../assets/style.css">
-</head>
-<body class="entry-page">
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<main class="sheet">
-<a class="brand" href="../">${LOGO}<b>HIKARI <em>./GLOSSARY</em></b></a>
-<p class="kicker">${esc([e.type, e.lang].filter(Boolean).join(' · '))}</p>
-<h1>${esc(e.term)}</h1>
-<p class="lead">${mark(e.meaning, e.term)}</p>
-${e.explanation ? `<p class="prose">${esc(e.explanation)}</p>` : ''}
-${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My note</h2><p class="prose">${esc(e.note)}</p>` : ''}
-<p class="tags">${e.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</p>
-<p class="meta">${e.sourceUrl ? `Source: <a href="${esc(e.sourceUrl)}" rel="noopener">${esc(e.source)}</a>` : `Filed by ${esc(e.source)}`} · ${new Date(e.updated).toISOString().slice(0, 10)}</p>
-<a class="btn" href="../#/w/${encodeURIComponent(e.id)}">Open in dashboard</a>
-</main>
-</body>
-</html>
-`;
-  }
-
   const json = data => JSON.stringify(data, null, 2) + '\n';
 
-  // Files that a publish writes (content) or removes (null).
-  function changes(data, drafts) {
-    const files = { 'data/glossary.json': json(data) };
-    for (const e of drafts.entries) { const cur = data.entries.find(x => x.id === e.id); if (cur) files[`w/${cur.id}.html`] = page(cur); }
-    for (const id of Object.keys(drafts.deleted)) if (data.deleted[id]) files[`w/${id}.html`] = null;
-    return files;
-  }
+  // The only file a publish writes: the whole library in one.
+  const changes = data => ({ 'data/glossary.json': json(data) });
 
-  const isContent = p => p === 'data/glossary.json' || /^w\/[\p{L}\p{M}\p{N}-]+\.html$/u.test(p);
+  const isContent = p => p === 'data/glossary.json';
 
   const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
   const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -159,9 +122,9 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
         remote = JSON.parse(new TextDecoder().decode(bytes)); // a broken file aborts the push
       } else if (listing.truncated) throw new Error('Repository too large to read safely.');
       const data = merge(remote, local, drafts);
-      const files = changes(data, drafts);
+      const files = changes(data);
       // Push is for glossary content only: refuse to write anything else.
-      if (!Object.keys(files).every(isContent)) throw new Error('Refusing to push a file outside data/ and w/.');
+      if (!Object.keys(files).every(isContent)) throw new Error('Refusing to push anything but data/glossary.json.');
       const items = Object.entries(files)
         .filter(([p, c]) => c !== null || have.has(full(p)))
         .map(([p, c]) => ({ path: full(p), mode: '100644', type: 'blob', ...(c === null ? { sha: null } : { content: c }) }));
@@ -177,6 +140,6 @@ ${ul('Examples', e.examples)}${ul('Synonyms', e.synonyms)}${e.note ? `<h2>My not
     }
   }
 
-  const api = { empty, slug, kind, entry, merge, esc, mark, page, isContent, json, changes, zip, publish, LOGO };
+  const api = { empty, slug, kind, entry, merge, esc, mark, isContent, json, changes, zip, publish, LOGO };
   if (typeof module !== 'undefined') module.exports = api; else root.Store = api;
 })(this);

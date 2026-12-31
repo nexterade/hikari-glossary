@@ -31,7 +31,7 @@
 1. Type a word or sentence and press **Ask HIKARI**, or **Write it myself**.
 2. Keep collecting, or press **Push to GitHub**.
 
-**Push only writes `data/glossary.json` and `w/*.html`** to the repository set in Settings. If the site lives in a subfolder, set *Site folder* to it.
+**Push only writes `data/glossary.json`** to the repository set in Settings. If the site lives in a subfolder, set *Site folder* to it.
 
 ## Engines
 | Engine | Key | Good for |
@@ -49,7 +49,7 @@ GitHub → Settings → Developer settings → Fine-grained tokens. Select **onl
 - Keys stay in the browser. All sites under one `*.github.io` host share browser storage.
 
 ## Data and license
-`data/glossary.json` is the source of truth; `w/` pages are generated from it on push. Text from Wiktionary and Wikipedia is CC BY-SA: the source link is kept on each entry.
+The whole library is one file, `data/glossary.json`. Each term has a link: `#/w/<id>`. Text from Wiktionary and Wikipedia is CC BY-SA: the source link is kept on each entry.
 
 ## Test
 `node tests/store.test.js`

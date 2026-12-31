@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2027-01-01
+### Changed
+- The library ships as one file (data/glossary.json); Push writes only that file
+### Removed
+- The 975 static pages in w/. Term links are now #/w/<id>; 404.html forwards old w/<id>.html links
+
 ## [0.3.0] - 2026-12-31
 ### Added
 - News ticker and "Did you know?" card with shuffle, auto next and a repeating queue, plus settings switches
